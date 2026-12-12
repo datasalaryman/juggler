@@ -7,7 +7,7 @@ Juggler is a Rust CLI with two placeholder commands. Each prints a message and e
 
 ## Run from source
 
-`rust-toolchain.toml` pins Rust 1.98.1, the minimum version in `Cargo.toml`. `Cargo.next.toml` previews the same configuration with a minimum of Rust 1.99.0.
+`rust-toolchain.toml` pins Rust 1.98.1, the minimum version in `Cargo.toml`.
 
 With [Rust and Cargo](https://rustup.rs/) installed, run these from the project directory:
 
