@@ -1,0 +1,45 @@
+name: Build examples
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: juggler build (${{ matrix.manager }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [npm, pnpm, yarn, bun]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install example dependencies
+        working-directory: examples/${{ matrix.manager }}
+        run: |
+          case "${{ matrix.manager }}" in
+            npm) npm ci ;;
+            pnpm)
+              npm install --global pnpm@9.15.9
+              pnpm install --frozen-lockfile ;;
+            yarn)
+              npm install --global yarn@1.22.22
+              yarn install --frozen-lockfile ;;
+            bun)
+              npm install --global bun@1.4.2
+              bun install --frozen-lockfile ;;
+          esac
+
+      - name: Install cargo-build-sbf
+        run: cargo install --locked cargo-build-sbf --version 4.5.0
+
+      - name: Build example
+        run: cargo run --locked -- build examples/${{ matrix.manager }}

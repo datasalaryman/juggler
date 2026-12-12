@@ -65,6 +65,8 @@ cd examples/npm
 cargo run -- build
 ```
 
+The [Build examples workflow](.github/workflows/build.yml) runs `juggler build` for all four examples on pull requests and pushes to `main`.
+
 Each example has its own lockfile and links to the same [Hello Solana sources](examples/hello-solana). Cargo finds Juggler in the repository root, and Juggler finds the Solana manifest under `program/`. Each build script runs only `vite build`. Vite checks which manager ran it and reads the shared program address from `JUGGLER_SBF_OUT_DIR`.
 
 To try the npm build, run `npm run preview` in `examples/npm/`. Connect a Wallet Standard wallet with devnet SOL for simulation. The app requests a signature for a **Hello Solana** SPL Memo without broadcasting it. By default it calls SPL Memo directly. If you deploy the generated program to devnet at its generated address, select **Use the built program** to invoke SPL Memo through it. Building requires no wallet or deployment.
