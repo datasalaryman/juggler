@@ -1,0 +1,22 @@
+[package]
+name = "hello-solana"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+# Configuration switches checked by Solana's entrypoint! macro.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("custom-heap", "custom-panic"))', 'cfg(target_os, values("solana"))'] }
+
+[dependencies]
+solana-account-info = "3"
+solana-cpi = "3"
+solana-program-entrypoint = "3"
+solana-program-error = "3"
+solana-pubkey = "4"
+spl-memo-interface = "2.1"

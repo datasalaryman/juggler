@@ -45,6 +45,19 @@ cargo run -q -- build --help
 cargo run -q -- dev      # Placeholder for development mode
 ```
 
+## Hello Solana build matrix
+
+With Node 24, `cargo-build-sbf` and the selected package managers on `PATH`, run:
+
+```sh
+node examples/build.mjs             # npm, pnpm, Yarn and Bun
+node examples/build.mjs npm pnpm    # or select a subset
+```
+
+The runner copies [Hello Solana](examples/hello-solana) into `examples/workspaces/<manager>/`, installs dependencies to generate each native lockfile, then runs this checkout's `juggler build` via Cargo. Vite checks which manager ran it and reads the program address from `JUGGLER_SBF_OUT_DIR`. The runner checks for a nonempty `dist/index.html`. Edit the template: reruns overwrite copied sources but reuse installed dependencies, lockfiles and generated program keypairs. Keep those keypairs private.
+
+To try the npm build, run `npm run preview` in `examples/workspaces/npm/`. Connect a Wallet Standard wallet with devnet SOL for simulation. The app requests a signature for a **Hello Solana** SPL Memo without broadcasting it. By default it calls SPL Memo directly. If you deploy the generated program to devnet at its generated address, select **Use the built program** to invoke SPL Memo through it. Building requires no wallet or deployment.
+
 ## Install and run
 
 ```sh
