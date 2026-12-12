@@ -46,7 +46,14 @@ fn declaration(value: &Value, path: &Path) -> Result<Manager> {
     Ok(manager)
 }
 
-pub fn detect(package: &Path) -> Result<Manager> {
+pub fn resolve(package: &Path) -> Result<Manager> {
+    let manager = detect(package)?;
+    which::which(manager.name)
+        .with_context(|| format!("install {} and make it available on PATH", manager.name))?;
+    Ok(manager)
+}
+
+fn detect(package: &Path) -> Result<Manager> {
     let Some(parent) = package.parent() else {
         bail!(
             "cannot determine the parent directory of {}; provide a path to package.json",
