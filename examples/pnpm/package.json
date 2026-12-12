@@ -1,0 +1,14 @@
+{
+  "name": "hello-solana",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm install --frozen-lockfile && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@solana/kit": "8.6.0",
+    "@wallet-standard/app": "1.1.1"
+  },
+  "devDependencies": { "vite": "8.4.2" }
+}

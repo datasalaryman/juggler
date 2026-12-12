@@ -1,1 +1,4 @@
 /workspaces/
+node_modules/
+dist/
+target/

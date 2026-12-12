@@ -73,6 +73,30 @@ exit 42
 }
 
 #[test]
+fn directory_and_current_project_find_the_same_nested_program() {
+    let (tmp, cmd) = project();
+    let root = tmp.path();
+    fs::rename(root.join("contracts"), root.join("client/program")).unwrap();
+    let run = |cwd: &Path, args: &[&str]| {
+        let out = Command::new(cmd.get_program())
+            .envs(cmd.get_envs().map(|(key, value)| (key, value.unwrap())))
+            .current_dir(cwd)
+            .arg("build")
+            .args(args)
+            .arg("--dry-run")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        out.stdout
+    };
+    assert_eq!(run(root, &["client"]), run(&root.join("client"), &[]));
+}
+
+#[test]
 fn dry_run_inherits_manager_without_building() {
     let (tmp, mut cmd) = project();
     let out = cmd.arg("--dry-run").output().unwrap();

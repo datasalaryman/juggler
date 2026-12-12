@@ -12,7 +12,7 @@ juggler build
 juggler build --manifest-path contracts/Cargo.toml --package-path frontend/package.json --sbf-out-dir artifacts
 ```
 
-Paths are relative to the invocation directory. `--dry-run` checks prerequisites, queries `cargo metadata` and prints the plan without compiling or running package scripts.
+`juggler build [directory]` looks for `package.json` and `Cargo.toml` in the selected directory (default: current directory). If `Cargo.toml` is absent, it checks `program/Cargo.toml`. Relative manifest paths use the selected directory; `--sbf-out-dir` stays relative to the invocation directory. `--dry-run` checks prerequisites, queries `cargo metadata` and prints the plan without compiling or running package scripts.
 
 1. Juggler requires a standalone Cargo package or workspace with at least one `cdylib` program and a nonempty `scripts.build` in the selected `package.json`.
 2. It runs `cargo build-sbf --workspace` from the Cargo manifest directory and checks for nonempty `<program>.so` and `<program>-keypair.json` files for every program. Output defaults to Cargo's target directory under `deploy/`; `--sbf-out-dir` takes precedence over `SBF_OUT_PATH`.
@@ -47,16 +47,25 @@ cargo run -q -- dev      # Placeholder for development mode
 
 ## Hello Solana build matrix
 
-With Node 24, `cargo-build-sbf` and the selected package managers on `PATH`, run:
+With Node 24, `cargo-build-sbf` and the selected package manager on `PATH`, run any example from the repository root:
 
 ```sh
-node examples/build.mjs             # npm, pnpm, Yarn and Bun
-node examples/build.mjs npm pnpm    # or select a subset
+cargo run -- build examples/npm
+cargo run -- build examples/pnpm
+cargo run -- build examples/yarn
+cargo run -- build examples/bun
 ```
 
-The runner copies [Hello Solana](examples/hello-solana) into `examples/workspaces/<manager>/`, installs dependencies to generate each native lockfile, then runs this checkout's `juggler build` via Cargo. Vite checks which manager ran it and reads the program address from `JUGGLER_SBF_OUT_DIR`. The runner checks for a nonempty `dist/index.html`. Edit the template: reruns overwrite copied sources but reuse installed dependencies, lockfiles and generated program keypairs. Keep those keypairs private.
+Or run directly from an example:
 
-To try the npm build, run `npm run preview` in `examples/workspaces/npm/`. Connect a Wallet Standard wallet with devnet SOL for simulation. The app requests a signature for a **Hello Solana** SPL Memo without broadcasting it. By default it calls SPL Memo directly. If you deploy the generated program to devnet at its generated address, select **Use the built program** to invoke SPL Memo through it. Building requires no wallet or deployment.
+```sh
+cd examples/npm
+cargo run -- build
+```
+
+Each example has its own lockfile and links to the same [Hello Solana sources](examples/hello-solana). Cargo finds Juggler in the repository root, and Juggler finds the Solana manifest under `program/`. The example's build script installs dependencies and runs Vite. Vite checks which manager ran it and reads the shared program address from `JUGGLER_SBF_OUT_DIR`.
+
+To try the npm build, run `npm run preview` in `examples/npm/`. Connect a Wallet Standard wallet with devnet SOL for simulation. The app requests a signature for a **Hello Solana** SPL Memo without broadcasting it. By default it calls SPL Memo directly. If you deploy the generated program to devnet at its generated address, select **Use the built program** to invoke SPL Memo through it. Building requires no wallet or deployment.
 
 ## Install and run
 
