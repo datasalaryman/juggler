@@ -1,0 +1,2 @@
+- Update `README.md` every time a feature changes.
+- Check the CLI with `cargo run -- build` and `cargo run -- dev`. Do not install or run an installed binary for testing.
