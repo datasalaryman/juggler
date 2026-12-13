@@ -9,6 +9,12 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: cargo test --locked
+
   build:
     name: juggler build (${{ matrix.manager }})
     runs-on: ubuntu-latest
@@ -45,3 +51,13 @@ jobs:
 
       - name: Build example
         run: cargo run --locked -- build examples/${{ matrix.manager }}
+
+      - name: Build nested Cargo workspace
+        if: matrix.manager == 'npm'
+        run: |
+          cargo install --locked anchor-cli --version 0.32.2
+          npm ci --prefix examples/layouts/anchor-app
+          cargo run --locked -- build examples/layouts/anchor-app --manifest-path anchor/Cargo.toml
+          test -s examples/layouts/anchor-app/src/generated/instructions/add.ts
+          test -s examples/layouts/anchor-app/src/generated/instructions/multiply.ts
+          test -s examples/layouts/anchor-app/dist/index.html

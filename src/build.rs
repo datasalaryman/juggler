@@ -90,20 +90,13 @@ fn execute(command: &mut Command) -> Result<ExitCode> {
         .unwrap_or(ExitCode::FAILURE))
 }
 
-pub fn run(
+struct Programs {
     cargo: PathBuf,
-    package: PathBuf,
-    out: Option<PathBuf>,
-    dry_run: bool,
-) -> Result<ExitCode> {
-    let start = Instant::now();
-    ensure!(
-        env::var_os("JUGGLER_BUILD_ACTIVE").is_none(),
-        "recursive build: remove juggler build from scripts.build"
-    );
-    eprintln!("[1/3] Validating project");
-    let package = manifest(package, "package.json", "--package-path")?;
-    let manager = package::resolve(&package)?;
+    out: PathBuf,
+    names: BTreeSet<String>,
+}
+
+fn plan_programs(cargo: PathBuf, out: Option<PathBuf>) -> Result<Programs> {
     let cargo = manifest(cargo, "Cargo.toml", "--manifest-path")?;
     for tool in ["cargo", "cargo-build-sbf"] {
         which::which(tool)
@@ -120,37 +113,26 @@ pub fn run(
         out.display()
     );
 
-    if dry_run {
-        println!("Cargo manifest: {}", cargo.display());
-        println!("Package manifest: {}", package.display());
-        println!(
-            "Package manager: {} (from {})",
-            manager.name,
-            manager.source.display()
-        );
-        println!(
-            "Programs: {}",
-            programs.into_iter().collect::<Vec<_>>().join(", ")
-        );
-        println!("Asset directory: {}", out.display());
-        println!("1. cargo build-sbf --workspace --manifest-path {cargo:?} --sbf-out-dir {out:?}");
-        println!("2. {} run build", manager.name);
-        return Ok(ExitCode::SUCCESS);
-    }
+    Ok(Programs {
+        cargo,
+        out,
+        names: programs,
+    })
+}
 
-    eprintln!("[2/3] Building programs");
+fn build_programs(Programs { cargo, out, names }: &Programs) -> Result<ExitCode> {
     let code = execute(
         Command::new("cargo")
             .current_dir(cargo.parent().unwrap())
             .args(["build-sbf", "--workspace", "--manifest-path"])
-            .arg(&cargo)
+            .arg(cargo)
             .arg("--sbf-out-dir")
-            .arg(&out),
+            .arg(out),
     )?;
     if code != ExitCode::SUCCESS {
         return Ok(code);
     }
-    for name in programs {
+    for name in names {
         for suffix in [".so", "-keypair.json"] {
             let asset = out.join(format!("{name}{suffix}"));
             let info = asset
@@ -164,12 +146,54 @@ pub fn run(
         }
     }
 
+    Ok(code)
+}
+
+pub fn run(
+    cargo: PathBuf,
+    package: PathBuf,
+    out: Option<PathBuf>,
+    dry_run: bool,
+) -> Result<ExitCode> {
+    let start = Instant::now();
+    ensure!(
+        env::var_os("JUGGLER_BUILD_ACTIVE").is_none(),
+        "recursive build: remove juggler build from scripts.build"
+    );
+    eprintln!("[1/3] Validating project");
+    let package = manifest(package, "package.json", "--package-path")?;
+    let manager = package::resolve(&package)?;
+    let programs = plan_programs(cargo, out)?;
+    if dry_run {
+        let Programs { cargo, out, names } = programs;
+        println!("Cargo manifest: {}", cargo.display());
+        println!("Package manifest: {}", package.display());
+        println!(
+            "Package manager: {} (from {})",
+            manager.name,
+            manager.source.display()
+        );
+        println!(
+            "Programs: {}",
+            names.into_iter().collect::<Vec<_>>().join(", ")
+        );
+        println!("Asset directory: {}", out.display());
+        println!("1. cargo build-sbf --workspace --manifest-path {cargo:?} --sbf-out-dir {out:?}");
+        println!("2. {} run build", manager.name);
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    eprintln!("[2/3] Building programs");
+    let code = build_programs(&programs)?;
+    if code != ExitCode::SUCCESS {
+        return Ok(code);
+    }
     eprintln!("[3/3] Running {} run build", manager.name);
     let code = execute(
         Command::new(manager.name)
             .current_dir(package.parent().unwrap())
             .env("JUGGLER_BUILD_ACTIVE", "1")
-            .env("JUGGLER_SBF_OUT_DIR", out)
+            .env("JUGGLER_SBF_OUT_DIR", programs.out)
             .args(["run", "build"]),
     )?;
     if code == ExitCode::SUCCESS {
