@@ -61,3 +61,20 @@ jobs:
           cargo run --locked -- build examples/layouts/anchor-app
           test -s examples/layouts/anchor-app/src/generated/instructions/hello.ts
           test -s examples/layouts/anchor-app/dist/index.html
+
+      - name: Build two programs with one or both web apps
+        if: matrix.manager == 'npm'
+        working-directory: examples/layouts/multi-app
+        run: |
+          cargo run --locked -- build --package-path apps/admin/package.json
+          test -s apps/admin/dist/index.html
+          test ! -e apps/store/dist/index.html
+          rm apps/admin/dist/index.html
+          cargo run --locked -- build
+          for app in admin store; do
+            page="apps/$app/dist/index.html"
+            grep -q "<h1>$app</h1>" "$page"
+            for program in vault rewards; do
+              grep -Eq "$program: [1-9][0-9]* bytes" "$page"
+            done
+          done
