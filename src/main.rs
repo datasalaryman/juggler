@@ -7,7 +7,7 @@ use std::{path::PathBuf, process::ExitCode};
 #[derive(Parser)]
 #[command(version)]
 struct Cli {
-    /// Cargo package or workspace manifest
+    /// Override Cargo.toml discovery (project root, program/, then anchor/)
     #[arg(long, global = true)]
     manifest_path: Option<PathBuf>,
     /// JavaScript package manifest containing scripts.build
@@ -46,12 +46,14 @@ fn main() -> std::io::Result<ExitCode> {
             let manifest = cli.manifest_path.map_or_else(
                 || {
                     let root = directory.join("Cargo.toml");
-                    let program = directory.join("program/Cargo.toml");
-                    if !root.exists() && program.is_file() {
-                        program
-                    } else {
-                        root
+                    if root.exists() {
+                        return root;
                     }
+                    ["program/Cargo.toml", "anchor/Cargo.toml"]
+                        .into_iter()
+                        .map(|path| directory.join(path))
+                        .find(|path| path.is_file())
+                        .unwrap_or(root)
                 },
                 |path| directory.join(path),
             );
