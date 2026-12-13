@@ -1,0 +1,1 @@
+../hello-solana/vite.config.mjs
