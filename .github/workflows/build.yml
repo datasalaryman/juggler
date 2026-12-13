@@ -38,8 +38,10 @@ jobs:
               bun install --frozen-lockfile ;;
           esac
 
-      - name: Install cargo-build-sbf
-        run: cargo install --locked cargo-build-sbf --version 4.5.0
+      - name: Install cargo-build-sbf with nightly
+        run: |
+          rustup toolchain install nightly --profile minimal
+          cargo +nightly install --locked cargo-build-sbf --version 4.5.0
 
       - name: Build example
         run: cargo run --locked -- build examples/${{ matrix.manager }}
