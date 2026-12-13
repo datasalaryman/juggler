@@ -129,6 +129,19 @@ fn dry_run_inherits_manager_without_building() {
 }
 
 #[test]
+fn rejects_unknown_selection_before_building_any_program() {
+    let (tmp, mut cmd) = project();
+    let out = cmd
+        .args(["--programs", "my_program,missing"])
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("unknown program \"missing\""));
+    assert!(!tmp.path().join("assets").exists());
+    assert!(!tmp.path().join("js-ran").exists());
+}
+
+#[test]
 fn runs_in_order_and_preserves_js_failure() {
     let (tmp, mut cmd) = project();
     let out = cmd.output().unwrap();

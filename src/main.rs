@@ -24,6 +24,9 @@ enum Command {
         /// Project directory containing package.json and the Solana program
         #[arg(default_value = ".")]
         directory: PathBuf,
+        /// Comma-separated program names from --dry-run (default: all)
+        #[arg(long, value_delimiter = ',')]
+        programs: Vec<String>,
         /// Directory for program executables and keypairs
         #[arg(long)]
         sbf_out_dir: Option<PathBuf>,
@@ -40,6 +43,7 @@ fn main() -> std::io::Result<ExitCode> {
     match cli.command {
         Some(Command::Build {
             directory,
+            programs,
             sbf_out_dir,
             dry_run,
         }) => {
@@ -65,6 +69,7 @@ fn main() -> std::io::Result<ExitCode> {
             match build::run(
                 manifest,
                 directory.join(cli.package_path),
+                &programs,
                 sbf_out_dir,
                 dry_run,
             ) {
