@@ -1,6 +1,0 @@
-{
-  "private": true,
-  "packageManager": "npm",
-  "workspaces": ["apps/*"],
-  "scripts": { "build": "node ../build.mjs" }
-}

@@ -1,5 +1,5 @@
 {
   "private": true,
   "packageManager": "npm",
-  "scripts": { "build": "node ../build.mjs noop" }
+  "scripts": { "build": "node build.mjs" }
 }
