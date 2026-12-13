@@ -71,6 +71,20 @@ Each example has its own lockfile and links to the same [Hello Solana sources](e
 
 To try the npm build, run `npm run preview` in `examples/npm/`. Connect a Wallet Standard wallet with devnet SOL for simulation. The app requests a signature for a **Hello Solana** SPL Memo without broadcasting it. By default it calls SPL Memo directly. If you deploy the generated program to devnet at its generated address, select **Use the built program** to invoke SPL Memo through it. Building requires no wallet or deployment.
 
+## Minimal web layouts
+
+`scripts/manifest-tree.sh examples/layouts` shows the shapes found by running the same script on [Solana templates](https://github.com/solana-foundation/templates/tree/40c277c) and inspecting the web build scripts. Native apps, CLI tools and API-only templates are excluded. The examples generate a static page with Node and need no npm install.
+
+| Example | Representative web templates | Build target |
+| --- | --- | --- |
+| `anchor-app` | `kit/nextjs-anchor`, `kit/react-vite-anchor`, `community/merkle-airdrop` | `anchor/Cargo.toml` workspace, then root web script |
+| `web` | `kit/react-vite`, `web3js/web3js-nextjs` | Root web script only |
+| `workspace` | `kit/nextjs` (pnpm workspace marker) | Root script once, even with workspace metadata |
+| `server` | `kit/axum-keychain` | Root web script; Cargo builds a host binary |
+| `server/frontend` | `community/solana-blinks-axum`, `community/x402-solana-rust` | Nested web script; only the former has a Rust manifest |
+
+The Anchor-shaped example uses a no-op SBF program to exercise the manifest layout. Run `cargo run -- build examples/layouts/anchor-app --manifest-path anchor/Cargo.toml`. This builds program assets, not Anchor IDLs or client bindings.
+
 ## Install and run
 
 ```sh
