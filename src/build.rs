@@ -2,7 +2,7 @@ use crate::package;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::{
-    collections::BTreeSet,
+    collections::BTreeMap,
     env,
     path::{Path, PathBuf},
     process::{Command, ExitCode, Stdio},
@@ -17,6 +17,7 @@ struct Metadata {
 
 #[derive(Deserialize)]
 struct Package {
+    manifest_path: PathBuf,
     targets: Vec<Target>,
 }
 
@@ -26,7 +27,7 @@ struct Target {
     kind: Vec<String>,
 }
 
-fn workspace(manifest: &Path) -> Result<(PathBuf, BTreeSet<String>)> {
+fn workspace(manifest: &Path) -> Result<(PathBuf, BTreeMap<String, PathBuf>)> {
     // --no-deps limits packages to the selected workspace's members.
     let output = Command::new("cargo")
         .current_dir(manifest.parent().unwrap())
@@ -46,12 +47,17 @@ fn workspace(manifest: &Path) -> Result<(PathBuf, BTreeSet<String>)> {
         manifest.display()
     );
     let metadata: Metadata = serde_json::from_slice(&output.stdout)?;
-    let mut names = BTreeSet::new();
-    for target in metadata.packages.into_iter().flat_map(|p| p.targets) {
-        if target.kind.iter().any(|kind| kind == "cdylib") {
+    let mut names = BTreeMap::new();
+    for package in metadata.packages {
+        for target in package.targets {
+            if !target.kind.iter().any(|kind| kind == "cdylib") {
+                continue;
+            }
             let name = target.name.replace('-', "_");
             ensure!(
-                names.insert(name.clone()),
+                names
+                    .insert(name.clone(), package.manifest_path.clone())
+                    .is_none(),
                 "multiple programs would produce {name}.so"
             );
         }
@@ -91,18 +97,36 @@ fn execute(command: &mut Command) -> Result<ExitCode> {
 }
 
 struct Programs {
-    cargo: PathBuf,
+    manifests: Vec<PathBuf>,
+    workspace: bool,
     out: PathBuf,
-    names: BTreeSet<String>,
+    names: Vec<String>,
 }
 
-fn plan_programs(cargo: PathBuf, out: Option<PathBuf>) -> Result<Programs> {
+fn plan_programs(cargo: PathBuf, out: Option<PathBuf>, selected: &[String]) -> Result<Programs> {
     let cargo = manifest(cargo, "Cargo.toml", "--manifest-path")?;
     for tool in ["cargo", "cargo-build-sbf"] {
         which::which(tool)
             .with_context(|| format!("install {tool} and make it available on PATH"))?;
     }
-    let (default_out, programs) = workspace(&cargo)?;
+    let (default_out, mut programs) = workspace(&cargo)?;
+    let manifests = if selected.is_empty() {
+        vec![cargo]
+    } else {
+        let mut chosen = BTreeMap::new();
+        for input in selected {
+            let name = input.trim().replace('-', "_");
+            let manifest = programs.get(&name).with_context(|| {
+                format!(
+                    "unknown program {input:?}; available: {}",
+                    programs.keys().cloned().collect::<Vec<_>>().join(", ")
+                )
+            })?;
+            chosen.insert(name, manifest.clone());
+        }
+        programs = chosen;
+        programs.values().cloned().collect()
+    };
     let out = std::path::absolute(
         out.or_else(|| env::var_os("SBF_OUT_PATH").map(PathBuf::from))
             .unwrap_or(default_out),
@@ -114,23 +138,39 @@ fn plan_programs(cargo: PathBuf, out: Option<PathBuf>) -> Result<Programs> {
     );
 
     Ok(Programs {
-        cargo,
+        manifests,
+        workspace: selected.is_empty(),
         out,
-        names: programs,
+        names: programs.into_keys().collect(),
     })
 }
 
-fn build_programs(Programs { cargo, out, names }: &Programs) -> Result<ExitCode> {
-    let code = execute(
-        Command::new("cargo")
+fn build_programs(
+    Programs {
+        manifests,
+        workspace,
+        out,
+        names,
+    }: &Programs,
+) -> Result<ExitCode> {
+    for cargo in manifests {
+        let mut command = Command::new("cargo");
+        command
             .current_dir(cargo.parent().unwrap())
-            .args(["build-sbf", "--workspace", "--manifest-path"])
-            .arg(cargo)
-            .arg("--sbf-out-dir")
-            .arg(out),
-    )?;
-    if code != ExitCode::SUCCESS {
-        return Ok(code);
+            .arg("build-sbf");
+        if *workspace {
+            command.arg("--workspace");
+        }
+        let code = execute(
+            command
+                .arg("--manifest-path")
+                .arg(cargo)
+                .arg("--sbf-out-dir")
+                .arg(out),
+        )?;
+        if code != ExitCode::SUCCESS {
+            return Ok(code);
+        }
     }
     for name in names {
         for suffix in [".so", "-keypair.json"] {
@@ -146,12 +186,13 @@ fn build_programs(Programs { cargo, out, names }: &Programs) -> Result<ExitCode>
         }
     }
 
-    Ok(code)
+    Ok(ExitCode::SUCCESS)
 }
 
 pub fn run(
     cargo: PathBuf,
     package: PathBuf,
+    selected: &[String],
     out: Option<PathBuf>,
     dry_run: bool,
 ) -> Result<ExitCode> {
@@ -163,23 +204,33 @@ pub fn run(
     eprintln!("[1/3] Validating project");
     let package = manifest(package, "package.json", "--package-path")?;
     let manager = package::resolve(&package)?;
-    let programs = plan_programs(cargo, out)?;
+    let programs = plan_programs(cargo, out, selected)?;
     if dry_run {
-        let Programs { cargo, out, names } = programs;
-        println!("Cargo manifest: {}", cargo.display());
+        let Programs {
+            manifests,
+            workspace,
+            out,
+            names,
+        } = programs;
+        for cargo in &manifests {
+            println!("Cargo manifest: {}", cargo.display());
+        }
         println!("Package manifest: {}", package.display());
         println!(
             "Package manager: {} (from {})",
             manager.name,
             manager.source.display()
         );
-        println!(
-            "Programs: {}",
-            names.into_iter().collect::<Vec<_>>().join(", ")
-        );
+        println!("Programs: {}", names.join(", "));
         println!("Asset directory: {}", out.display());
-        println!("1. cargo build-sbf --workspace --manifest-path {cargo:?} --sbf-out-dir {out:?}");
-        println!("2. {} run build", manager.name);
+        let flag = if workspace { " --workspace" } else { "" };
+        for (i, cargo) in manifests.iter().enumerate() {
+            println!(
+                "{}. cargo build-sbf{flag} --manifest-path {cargo:?} --sbf-out-dir {out:?}",
+                i + 1
+            );
+        }
+        println!("{}. {} run build", manifests.len() + 1, manager.name);
         return Ok(ExitCode::SUCCESS);
     }
 
@@ -193,6 +244,7 @@ pub fn run(
         Command::new(manager.name)
             .current_dir(package.parent().unwrap())
             .env("JUGGLER_BUILD_ACTIVE", "1")
+            .env("JUGGLER_PROGRAMS", programs.names.join(","))
             .env("JUGGLER_SBF_OUT_DIR", programs.out)
             .args(["run", "build"]),
     )?;

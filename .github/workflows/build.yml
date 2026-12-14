@@ -66,10 +66,15 @@ jobs:
         if: matrix.manager == 'npm'
         working-directory: examples/layouts/multi-app
         run: |
-          cargo run --locked -- build --package-path apps/admin/package.json
-          test -s apps/admin/dist/index.html
+          cargo run --locked -- build --programs vault --package-path apps/admin/package.json
+          grep -q 'vault:' apps/admin/dist/index.html
+          test ! -e anchor/target/deploy/rewards.so
           test ! -e apps/store/dist/index.html
           rm apps/admin/dist/index.html
+          cargo run --locked -- build --programs vault,rewards
+          grep -q 'rewards:' apps/store/dist/index.html
+          grep -q 'vault:' apps/store/dist/index.html
+          rm apps/{admin,store}/dist/index.html
           cargo run --locked -- build
           for app in admin store; do
             page="apps/$app/dist/index.html"

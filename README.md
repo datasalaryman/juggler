@@ -15,7 +15,7 @@ juggler build --manifest-path contracts/Cargo.toml --package-path frontend/packa
 `juggler build [directory]` looks for `package.json` in the selected directory (default: current directory). It checks `Cargo.toml`, then `program/Cargo.toml`. If neither exists, it fails before build validation; use `--manifest-path` to select another location. Relative manifest paths use the selected directory; `--sbf-out-dir` stays relative to the invocation directory. `--dry-run` checks prerequisites, queries `cargo metadata` and prints the plan without compiling or running package scripts.
 
 1. Juggler requires a standalone Cargo package or workspace with at least one `cdylib` program and a nonempty `scripts.build` in the selected `package.json`.
-2. It runs `cargo build-sbf --workspace` from the Cargo manifest directory and checks for nonempty `<program>.so` and `<program>-keypair.json` files for every program. Output defaults to Cargo's target directory under `deploy/`; `--sbf-out-dir` takes precedence over `SBF_OUT_PATH`.
+2. By default it runs `cargo build-sbf --workspace`. With `--programs`, it builds only the selected member manifests. It checks for nonempty `<program>.so` and `<program>-keypair.json` files for each selected program. Output defaults to Cargo's target directory under `deploy/`; `--sbf-out-dir` takes precedence over `SBF_OUT_PATH`.
 3. It runs `<manager> run build` once from the package directory with `JUGGLER_SBF_OUT_DIR` set to the absolute asset directory. The script can orchestrate workspace packages. Calling `juggler build` again from the script is an error.
 
 ### Package manager detection
@@ -99,7 +99,13 @@ Juggler builds the SBF program. The Bun package build generates the Anchor IDL d
 cargo run -- build examples/layouts/multi-app
 # Both programs, admin only
 cargo run -- build examples/layouts/multi-app --package-path apps/admin/package.json
+# Vault only, admin only
+cargo run -- build examples/layouts/multi-app --programs vault --package-path apps/admin/package.json
+# Explicit list, both apps
+cargo run -- build examples/layouts/multi-app --programs vault,rewards
 ```
+
+Use `--dry-run` to list program target names. `--programs` accepts comma-separated names, ignores duplicates and rejects unknown names before compilation. Web scripts receive the selected names in `JUGGLER_PROGRAMS` (comma-separated). Earlier builds may have left other assets in the output directory.
 
 `--package-path` selects the web script. Keep the project directory at the workspace root so Juggler can find `program/Cargo.toml`.
 
