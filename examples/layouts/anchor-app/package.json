@@ -1,5 +1,21 @@
 {
   "private": true,
   "packageManager": "npm",
-  "scripts": { "build": "node build.mjs" }
+  "type": "module",
+  "scripts": {
+    "generate": "(cd anchor && anchor idl build -p calculator -o target/calculator.json) && node generate.mjs",
+    "build": "npm run generate && vite build",
+    "preview": "vite preview",
+    "validator": "node validator.mjs",
+    "test": "tsx --test calculator.test.js"
+  },
+  "devDependencies": {
+    "@codama/nodes-from-anchor": "^1.5.7",
+    "@codama/renderers-js": "^2.9.1",
+    "@solana/kit": "^8.6.0",
+    "@solana/program-client-core": "^8.6.0",
+    "codama": "^1.11.1",
+    "tsx": "^4.23.16",
+    "vite": "^8.4.2"
+  }
 }

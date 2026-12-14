@@ -1,0 +1,6 @@
+[programs.localnet]
+calculator = "Fg6PaFpoGXkYsidMpWxTWqkZqGfT5nUFeQXR5jFJwQdS"
+
+[provider]
+cluster = "Localnet"
+wallet = "~/.config/solana/id.json"
