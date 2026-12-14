@@ -71,6 +71,25 @@ Each example has its own lockfile and links to the same [Hello Solana sources](e
 
 To try the npm build, run `npm run preview` in `examples/npm/`. Connect a Wallet Standard wallet with devnet SOL for simulation. The app requests a signature for a **Hello Solana** SPL Memo without broadcasting it. By default it calls SPL Memo directly. If you deploy the generated program to devnet at its generated address, select **Use the built program** to invoke SPL Memo through it. Building requires no wallet or deployment.
 
+## Web app with a nested Solana workspace
+
+Run `scripts/manifest-tree.sh /path/to/templates` on [Solana templates](https://github.com/solana-foundation/templates/tree/40c277c) and compare with `scripts/manifest-tree.sh examples/layouts`. Three projects pair a web build with a local Solana program. All use a root `package.json` and an `anchor/Cargo.toml` workspace containing `programs/*`.
+
+| Template | Program | Web build |
+| --- | --- | --- |
+| `kit/nextjs-anchor` | `vault` | `next build` |
+| `kit/react-vite-anchor` | `vault` | `tsc -b && vite build` |
+| `community/merkle-airdrop` | `solana-distributor` | `next build` |
+
+The [Anchor fixture](examples/layouts/anchor-app) needs Node 24 and `cargo-build-sbf`. Its `package.json`, Cargo workspace and `programs/` directory share the fixture root. It intentionally has no `Anchor.toml` and uses `anchor-lang` v1. From the repository root:
+
+```sh
+(cd examples/layouts/anchor-app && npm ci)
+cargo run -- build examples/layouts/anchor-app
+```
+
+Juggler builds the SBF program. The package build generates the Anchor IDL directly through Cargo, generates a Codama client in `src/generated`, then bundles it with Vite. The program's only instruction invokes the SPL Memo program with `Hello, Solana!`. This build-only fixture has no validator or integration tests; run `npm run preview` from the fixture directory to view the generated program address.
+
 ## Install and run
 
 ```sh

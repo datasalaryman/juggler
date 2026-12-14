@@ -1,0 +1,18 @@
+{
+  "private": true,
+  "packageManager": "npm",
+  "type": "module",
+  "scripts": {
+    "generate": "node generate.mjs",
+    "build": "npm run generate && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@codama/nodes-from-anchor": "^1.5.7",
+    "@codama/renderers-js": "^2.9.1",
+    "@solana/kit": "^8.6.0",
+    "@solana/program-client-core": "^8.6.0",
+    "codama": "^1.11.1",
+    "vite": "^8.4.2"
+  }
+}
