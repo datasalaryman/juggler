@@ -97,34 +97,21 @@ fn directory_and_current_project_find_the_same_nested_program() {
 }
 
 #[test]
-fn anchor_is_a_fallback_and_can_be_selected_explicitly() {
+fn missing_root_and_program_manifests_are_reported() {
     let (tmp, cmd) = project();
     let client = tmp.path().join("client");
     fs::rename(tmp.path().join("contracts"), client.join("anchor")).unwrap();
-    let plan = |args: &[&str]| {
-        let output = Command::new(cmd.get_program())
-            .envs(cmd.get_envs().map(|(key, value)| (key, value.unwrap())))
-            .current_dir(tmp.path())
-            .args(["build", "client", "--dry-run"])
-            .args(args)
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        String::from_utf8(output.stdout).unwrap()
-    };
-    let anchor = plan(&[]);
-    assert!(anchor.contains("client/anchor/Cargo.toml"));
-    for dir in [client.join("program"), client.clone()] {
-        fs::create_dir_all(dir.join("src")).unwrap();
-        fs::copy(client.join("anchor/Cargo.toml"), dir.join("Cargo.toml")).unwrap();
-        fs::write(dir.join("src/lib.rs"), "").unwrap();
-        assert!(plan(&[]).contains(dir.join("Cargo.toml").to_str().unwrap()));
-        assert_eq!(plan(&["--manifest-path", "anchor/Cargo.toml"]), anchor);
-    }
+    let output = Command::new(cmd.get_program())
+        .envs(cmd.get_envs().map(|(key, value)| (key, value.unwrap())))
+        .current_dir(tmp.path())
+        .args(["build", "client", "--dry-run"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("neither client/Cargo.toml nor client/program/Cargo.toml is available")
+    );
 }
 
 #[test]
