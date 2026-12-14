@@ -27,6 +27,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.manager == 'bun'
+        with:
+          bun-version: 1.4.2
 
       - name: Install example dependencies
         working-directory: examples/${{ matrix.manager }}
@@ -39,9 +43,7 @@ jobs:
             yarn)
               npm install --global yarn@1.22.22
               yarn install --frozen-lockfile ;;
-            bun)
-              npm install --global bun@1.4.2
-              bun install --frozen-lockfile ;;
+            bun) bun install --frozen-lockfile ;;
           esac
 
       - name: Install cargo-build-sbf with nightly
@@ -53,9 +55,9 @@ jobs:
         run: cargo run --locked -- build examples/${{ matrix.manager }}
 
       - name: Build Anchor fixture
-        if: matrix.manager == 'npm'
+        if: matrix.manager == 'bun'
         run: |
-          npm ci --prefix examples/layouts/anchor-app
+          bun install --cwd examples/layouts/anchor-app --frozen-lockfile
           cargo run --locked -- build examples/layouts/anchor-app
           test -s examples/layouts/anchor-app/src/generated/instructions/hello.ts
           test -s examples/layouts/anchor-app/dist/index.html
