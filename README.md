@@ -12,7 +12,7 @@ juggler build
 juggler build --manifest-path contracts/Cargo.toml --package-path frontend/package.json --sbf-out-dir artifacts
 ```
 
-`juggler build [directory]` looks for `package.json` and `Cargo.toml` in the selected directory (default: current directory). If `Cargo.toml` is absent, it checks `program/Cargo.toml`. Relative manifest paths use the selected directory; `--sbf-out-dir` stays relative to the invocation directory. `--dry-run` checks prerequisites, queries `cargo metadata` and prints the plan without compiling or running package scripts.
+`juggler build [directory]` looks for `package.json` in the selected directory (default: current directory). It checks `Cargo.toml`, then `program/Cargo.toml`. If neither exists, it fails before build validation; use `--manifest-path` to select another location. Relative manifest paths use the selected directory; `--sbf-out-dir` stays relative to the invocation directory. `--dry-run` checks prerequisites, queries `cargo metadata` and prints the plan without compiling or running package scripts.
 
 1. Juggler requires a standalone Cargo package or workspace with at least one `cdylib` program and a nonempty `scripts.build` in the selected `package.json`.
 2. It runs `cargo build-sbf --workspace` from the Cargo manifest directory and checks for nonempty `<program>.so` and `<program>-keypair.json` files for every program. Output defaults to Cargo's target directory under `deploy/`; `--sbf-out-dir` takes precedence over `SBF_OUT_PATH`.
