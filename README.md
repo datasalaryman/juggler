@@ -101,7 +101,7 @@ cargo run -- build examples/layouts/multi-app
 cargo run -- build examples/layouts/multi-app --package-path apps/admin/package.json
 ```
 
-`--package-path` selects the web script. Keep the project directory at the workspace root so Juggler can find `anchor/Cargo.toml`.
+`--package-path` selects the web script. Keep the project directory at the workspace root so Juggler can find `program/Cargo.toml`.
 
 ## Install and run
 
