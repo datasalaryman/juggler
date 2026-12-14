@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "packageManager": "npm",
+  "workspaces": ["apps/*"],
+  "scripts": { "build": "npm run build --workspaces" }
+}

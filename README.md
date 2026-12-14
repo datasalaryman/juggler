@@ -90,6 +90,19 @@ cargo run -- build examples/layouts/anchor-app
 
 Juggler builds the SBF program. The Bun package build generates the Anchor IDL directly through Cargo, generates a Codama client in `src/generated`, then bundles it with Vite. The program's only instruction invokes the SPL Memo program with `Hello, Solana!`. This build-only fixture has no validator or integration tests; run `bun run preview` from the fixture directory to view the generated program address.
 
+## Multiple programs and web apps
+
+`examples/layouts/multi-app` is a synthetic example. Its Cargo workspace builds `vault` and `rewards` together. The root npm script runs `npm run build --workspaces` so both `admin` and `store` read the same program assets and generate their own `dist/index.html`.
+
+```sh
+# Both programs, both apps
+cargo run -- build examples/layouts/multi-app
+# Both programs, admin only
+cargo run -- build examples/layouts/multi-app --package-path apps/admin/package.json
+```
+
+`--package-path` selects the web script. Keep the project directory at the workspace root so Juggler can find `program/Cargo.toml`.
+
 ## Install and run
 
 ```sh
