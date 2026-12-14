@@ -1,3 +1,4 @@
 - Update `README.md` every time a feature changes.
 - Subcommand handler functions should fail as early as possible in order to save time and compute.
 - Check the CLI with `cargo run -- build` and `cargo run -- dev`. Do not install or run an installed binary for testing.
+- Do not install the Anchor CLI or the Quasar CLI.

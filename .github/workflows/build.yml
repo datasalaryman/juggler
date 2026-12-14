@@ -55,7 +55,6 @@ jobs:
       - name: Build nested Cargo workspace
         if: matrix.manager == 'npm'
         run: |
-          cargo install --locked anchor-cli --version 0.32.2
           npm ci --prefix examples/layouts/anchor-app
           cargo run --locked -- build examples/layouts/anchor-app --manifest-path anchor/Cargo.toml
           test -s examples/layouts/anchor-app/src/generated/instructions/add.ts
