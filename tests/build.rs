@@ -99,8 +99,7 @@ fn directory_and_current_project_find_the_same_nested_program() {
 #[test]
 fn missing_root_and_program_manifests_are_reported() {
     let (tmp, cmd) = project();
-    let client = tmp.path().join("client");
-    fs::rename(tmp.path().join("contracts"), client.join("anchor")).unwrap();
+    fs::remove_dir_all(tmp.path().join("contracts")).unwrap();
     let output = Command::new(cmd.get_program())
         .envs(cmd.get_envs().map(|(key, value)| (key, value.unwrap())))
         .current_dir(tmp.path())
