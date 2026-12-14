@@ -81,18 +81,14 @@ Run `scripts/manifest-tree.sh /path/to/templates` on [Solana templates](https://
 | `kit/react-vite-anchor` | `vault` | `tsc -b && vite build` |
 | `community/merkle-airdrop` | `solana-distributor` | `next build` |
 
-The [calculator fixture](examples/layouts/anchor-app) needs Node 24, Anchor CLI 0.32.2 and `cargo-build-sbf`. From the repository root:
+The [Anchor fixture](examples/layouts/anchor-app) needs Node 24 and `cargo-build-sbf`. Its `package.json`, Cargo workspace and `programs/` directory share the fixture root. It intentionally has no `Anchor.toml` and uses `anchor-lang` v1. From the repository root:
 
 ```sh
-cd examples/layouts/anchor-app
-npm ci
-cargo run -- build --manifest-path anchor/Cargo.toml
-npm run validator
+(cd examples/layouts/anchor-app && npm ci)
+cargo run -- build examples/layouts/anchor-app
 ```
 
-Juggler builds the SBF program. The web build runs `anchor idl build`, generates a Codama client in `src/generated`, then bundles it with Vite. `npm run validator` starts `solana-test-validator` with that binary at the IDL address and resets only the fixture ledger under `anchor/target`.
-
-In another terminal, run `npm test` to check both instructions against the validator, then `npm run preview` in the same directory. Enter two unsigned 32-bit integers and choose **Add** or **Multiply**. The app uses the generated instruction builders and displays the program's return value from an unsigned simulation on `127.0.0.1:8899`. No wallet is needed. Rebuild and restart the validator after changing the program.
+Juggler builds the SBF program. The package build generates the Anchor IDL directly through Cargo, generates a Codama client in `src/generated`, then bundles it with Vite. The program's only instruction invokes the SPL Memo program with `Hello, Solana!`. This build-only fixture has no validator or integration tests; run `npm run preview` from the fixture directory to view the generated program address.
 
 ## Install and run
 

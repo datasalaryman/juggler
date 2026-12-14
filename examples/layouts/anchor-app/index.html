@@ -2,19 +2,12 @@
 <html lang="en">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Solana calculator</title>
+  <title>Hello Solana</title>
   <style>
     body { font: 1rem system-ui; margin: 10vh auto; max-width: 32rem; padding: 1rem; }
-    input, button { font: inherit; padding: .5rem; margin: .25rem; }
-    output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 1rem; }
+    code { overflow-wrap: anywhere; }
   </style>
-  <h1>Solana calculator</h1>
-  <p>Simulate an instruction on the local validator.</p>
-  <form>
-    <label>A <input name="a" type="number" min="0" max="4294967295" value="6" required></label>
-    <label>B <input name="b" type="number" min="0" max="4294967295" value="7" required></label>
-    <p><button value="add">Add</button> <button value="multiply">Multiply</button></p>
-    <output></output>
-  </form>
+  <h1>Hello Solana</h1>
+  <p>The generated client targets <code></code>. Its only instruction invokes the SPL Memo program with “Hello, Solana!”.</p>
   <script type="module" src="/src/main.js"></script>
 </html>
