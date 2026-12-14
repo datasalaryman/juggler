@@ -81,14 +81,14 @@ Run `scripts/manifest-tree.sh /path/to/templates` on [Solana templates](https://
 | `kit/react-vite-anchor` | `vault` | `tsc -b && vite build` |
 | `community/merkle-airdrop` | `solana-distributor` | `next build` |
 
-The [Anchor fixture](examples/layouts/anchor-app) needs Node 24 and `cargo-build-sbf`. Its `package.json`, Cargo workspace and `programs/` directory share the fixture root. It intentionally has no `Anchor.toml` and uses `anchor-lang` v1. From the repository root:
+The [Anchor fixture](examples/layouts/anchor-app) needs Node 24, Bun 1.4.2 and `cargo-build-sbf`. Its `package.json`, Cargo workspace and `programs/` directory share the fixture root. It intentionally has no `Anchor.toml` and uses `anchor-lang` v1. From the repository root:
 
 ```sh
-(cd examples/layouts/anchor-app && npm ci)
+(cd examples/layouts/anchor-app && bun install --frozen-lockfile)
 cargo run -- build examples/layouts/anchor-app
 ```
 
-Juggler builds the SBF program. The package build generates the Anchor IDL directly through Cargo, generates a Codama client in `src/generated`, then bundles it with Vite. The program's only instruction invokes the SPL Memo program with `Hello, Solana!`. This build-only fixture has no validator or integration tests; run `npm run preview` from the fixture directory to view the generated program address.
+Juggler builds the SBF program. The Bun package build generates the Anchor IDL directly through Cargo, generates a Codama client in `src/generated`, then bundles it with Vite. The program's only instruction invokes the SPL Memo program with `Hello, Solana!`. This build-only fixture has no validator or integration tests; run `bun run preview` from the fixture directory to view the generated program address.
 
 ## Install and run
 
