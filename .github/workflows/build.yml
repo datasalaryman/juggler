@@ -52,11 +52,10 @@ jobs:
       - name: Build example
         run: cargo run --locked -- build examples/${{ matrix.manager }}
 
-      - name: Build nested Cargo workspace
+      - name: Build Anchor fixture
         if: matrix.manager == 'npm'
         run: |
           npm ci --prefix examples/layouts/anchor-app
-          cargo run --locked -- build examples/layouts/anchor-app --manifest-path anchor/Cargo.toml
-          test -s examples/layouts/anchor-app/src/generated/instructions/add.ts
-          test -s examples/layouts/anchor-app/src/generated/instructions/multiply.ts
+          cargo run --locked -- build examples/layouts/anchor-app
+          test -s examples/layouts/anchor-app/src/generated/instructions/hello.ts
           test -s examples/layouts/anchor-app/dist/index.html
